@@ -1,0 +1,6 @@
+{
+  "je-at": "<paste-access-token-here>",
+  "je-rt": "<paste-refresh-token-here>",
+  "je-auser": "<paste-anonymous-user-id-here>",
+  "activeAddress": "%7B%7D"
+}

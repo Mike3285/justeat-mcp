@@ -1,0 +1,9 @@
+# Example snippet for ~/.codex/config.toml
+# Edit absolute paths and avoid putting cookie VALUES in this configuration.
+[mcp_servers.justeat]
+command = "uv"
+args = ["--directory", "/home/bwian/Projects/justeat_mcp", "run", "justeat-mcp"]
+
+[mcp_servers.justeat.env]
+JE_COOKIE_FILE = "/home/bwian/Projects/justeat_mcp/.secrets/cookies.json"
+TRAWL_URL = "http://127.0.0.1:8191"
