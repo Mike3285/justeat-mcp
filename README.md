@@ -64,8 +64,8 @@ Buon appetito! 🍕
 Clona il repository e installa le dipendenze:
 
 ```bash
-git clone https://github.com/Mike3285/food-mcp.git
-cd food-mcp
+git clone https://github.com/Mike3285/justeat-mcp.git
+cd justeat-mcp
 uv sync
 ```
 
@@ -95,7 +95,7 @@ L'assistente ti aprirà il browser e alla fine potrai autenticarti e pagare in a
 Dalla cartella del progetto, esegui:
 
 ```bash
-codex mcp add food-mcp -- uv --directory "$PWD" run food-mcp
+codex mcp add justeat-mcp -- uv --directory "$PWD" run justeat-mcp
 ```
 
 Verifica che il server sia registrato:
@@ -168,12 +168,12 @@ uv run python -m camoufox fetch
 Se hai già registrato il MCP in modalità normale, aggiorna la configurazione:
 
 ```bash
-codex mcp remove food-mcp
+codex mcp remove justeat-mcp
 
-codex mcp add food-mcp \
+codex mcp add justeat-mcp \
   --env "JE_COOKIE_FILE=$PWD/.secrets/cookies.json" \
   --env JE_BROWSER_ENABLED=true \
-  -- uv --directory "$PWD" run food-mcp
+  -- uv --directory "$PWD" run justeat-mcp
 ```
 
 Riavvia Codex.
