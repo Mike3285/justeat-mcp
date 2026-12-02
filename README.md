@@ -1,9 +1,16 @@
 # 🍕 JustEat MCP
+__Una storia di noia, vibecoding, fame e pigrizia__ 
 
 JustEat MCP permette di cercare ristoranti, consultare menu e preparare il carrello di Just Eat Italia direttamente da
-un assistente AI compatibile con MCP, come Codex.
+un assistente AI compatibile con MCP, come Codex. Tutto senza muoverti dal divano.
 
-Funziona sul tuo computer, senza server esterni.
+Perché interrompere il lavoro per perderti tra menu ricchi di immagini patatine fatte con l'AI e indecisione?
+Apri un altra tab, fatti consigliare dall'agente qualcosa e ordinalo, senza intaccare la tua produttività!
+
+
+Funziona sul tuo computer, senza server esterni. 
+
+Se arrivo a 100 stellette lo metto anche sui marketplace!
 
 **La conferma dell'ordine è volutamente esclusa dalle funzionalità**
 
@@ -12,7 +19,40 @@ riepilogo dell'ordine, pronto per essere confermato manualmente e inviato.
 
 **L'assistente NON può inviare ordini autonomamente**
 
-## 🚀 Installazione
+## 🦥 INSTALLAZIONE ULTRA PIGRA
+
+Non hai voglia di leggere le istruzioni o di eseguire comandi da terminale? Fai lavorare il tuo agente!
+
+Copia e incolla questo prompt dentro il tuo agente AI, premi Invio, lascialo macinare e riavvialo quando ha finito, in modo che carichi il nuovo MCP.
+
+```text
+Installa e configura il seguente server MCP sul mio computer:
+
+https://github.com/Mike3285/justeat-mcp
+
+Occupati autonomamente dell'intera installazione:
+
+- Leggi il README e analizza la struttura del repository.
+- Verifica la presenza dei prerequisiti e installa quelli mancanti.
+- Clona il repository in una directory appropriata.
+- Installa tutte le dipendenze necessarie.
+- Configura il server MCP nel client AI che sto utilizzando.
+- Preserva tutte le configurazioni e gli altri MCP già installati.
+
+Configura inizialmente la modalità normale, senza autenticazione.
+Non chiedermi credenziali o cookie di Just Eat.
+
+Risolvi autonomamente eventuali errori di installazione.
+Al termine, comunicami l'esito e indicami se devo riavviare il client.
+```
+
+Una volta riavviato l'agente, prova a chiedergli:
+
+> Ho fame, cosa posso ordinare nella mia zona?
+
+Buon appetito! 🍕
+
+## 🚀 Installazione __"come ai vecchi tempi"__
 
 ### Requisiti
 
