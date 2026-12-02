@@ -1,0 +1,15 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "justeat": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "--locked", "--no-dev", "justeat-mcp"],
+      "cwd": "${PLUGIN_ROOT}",
+      "env": {
+        "UV_PROJECT_ENVIRONMENT": "${PLUGIN_DATA}/venv",
+        "JE_COOKIE_FILE": "${PLUGIN_DATA}/.secrets/cookies.json"
+      }
+    }
+  }
+}

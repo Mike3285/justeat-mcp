@@ -1,0 +1,486 @@
+{
+  "captured_on": "2026-12-02",
+  "scope": "One delivery basket line without modifiers or deals. Browser and adapter calls validated live.",
+  "redactions": "Synthetic basket, line, product, restaurant, menu identifiers, name, timestamps and coordinates. Only whitelisted contract fields retained.",
+  "adapter_calls": [
+    {
+      "method": "GET",
+      "path": "/basket/basket-live-1",
+      "request": null,
+      "response": {
+        "BasketId": "basket-live-1",
+        "RestaurantId": "123",
+        "RestaurantSeoName": "live-test-restaurant",
+        "Currency": "EUR",
+        "MenuGroupId": "menu-live-1",
+        "IsOrderable": true,
+        "BasketSummary": {
+          "Products": [
+            {
+              "BasketProductIds": [
+                "line-live-1"
+              ],
+              "ProductId": "product-live-1",
+              "Name": "Test pizza",
+              "Quantity": 1,
+              "UnitPrice": 5.5,
+              "TotalPrice": 5.5,
+              "DiscountedPrice": null,
+              "ModifierGroups": [],
+              "CustomerNotes": ""
+            }
+          ],
+          "DeliveryCharge": 1.5,
+          "BasketTotals": {
+            "SubTotal": 5.5,
+            "AdjustmentsTotal": 0,
+            "FeesTotal": 1.8,
+            "Total": 7.3
+          }
+        }
+      },
+      "status": 200
+    },
+    {
+      "method": "PUT",
+      "path": "/basket/basket-live-1",
+      "request": {
+        "basketId": "basket-live-1",
+        "orderDetails": {
+          "location": {
+            "geoLocation": {
+              "value": {
+                "latitude": 45.0,
+                "longitude": 13.0
+              }
+            }
+          }
+        },
+        "product": {
+          "updated": [
+            {
+              "date": "2026-12-01T23:45:00.000Z",
+              "basketProductId": "line-live-1",
+              "quantity": {
+                "change": 1,
+                "total": 2
+              },
+              "modifierGroups": [],
+              "dealGroups": [],
+              "customerNotes": ""
+            }
+          ]
+        }
+      },
+      "response": {
+        "BasketId": "basket-live-1",
+        "RestaurantId": "123",
+        "RestaurantSeoName": "live-test-restaurant",
+        "Currency": "EUR",
+        "MenuGroupId": "menu-live-1",
+        "IsOrderable": true,
+        "BasketSummary": {
+          "Products": [
+            {
+              "BasketProductIds": [
+                "line-live-1"
+              ],
+              "ProductId": "product-live-1",
+              "Name": "Test pizza",
+              "Quantity": 2,
+              "UnitPrice": 5.5,
+              "TotalPrice": 11.0,
+              "DiscountedPrice": null,
+              "ModifierGroups": [],
+              "CustomerNotes": ""
+            }
+          ],
+          "DeliveryCharge": 1.5,
+          "BasketTotals": {
+            "SubTotal": 11,
+            "AdjustmentsTotal": 0,
+            "FeesTotal": 1.8,
+            "Total": 12.8
+          }
+        }
+      },
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/basket/basket-live-1",
+      "request": null,
+      "response": {
+        "BasketId": "basket-live-1",
+        "RestaurantId": "123",
+        "RestaurantSeoName": "live-test-restaurant",
+        "Currency": "EUR",
+        "MenuGroupId": "menu-live-1",
+        "IsOrderable": true,
+        "BasketSummary": {
+          "Products": [
+            {
+              "BasketProductIds": [
+                "line-live-1"
+              ],
+              "ProductId": "product-live-1",
+              "Name": "Test pizza",
+              "Quantity": 2,
+              "UnitPrice": 5.5,
+              "TotalPrice": 11.0,
+              "DiscountedPrice": null,
+              "ModifierGroups": [],
+              "CustomerNotes": ""
+            }
+          ],
+          "DeliveryCharge": 1.5,
+          "BasketTotals": {
+            "SubTotal": 11,
+            "AdjustmentsTotal": 0,
+            "FeesTotal": 1.8,
+            "Total": 12.8
+          }
+        }
+      },
+      "status": 200
+    },
+    {
+      "method": "PUT",
+      "path": "/basket/basket-live-1",
+      "request": {
+        "basketId": "basket-live-1",
+        "orderDetails": {
+          "location": {
+            "geoLocation": {
+              "value": {
+                "latitude": 45.0,
+                "longitude": 13.0
+              }
+            }
+          }
+        },
+        "product": {
+          "updated": [
+            {
+              "date": "2026-12-01T23:45:00.000Z",
+              "basketProductId": "line-live-1",
+              "quantity": {
+                "change": -1,
+                "total": 1
+              },
+              "modifierGroups": [],
+              "dealGroups": [],
+              "customerNotes": ""
+            }
+          ]
+        }
+      },
+      "response": {
+        "BasketId": "basket-live-1",
+        "RestaurantId": "123",
+        "RestaurantSeoName": "live-test-restaurant",
+        "Currency": "EUR",
+        "MenuGroupId": "menu-live-1",
+        "IsOrderable": true,
+        "BasketSummary": {
+          "Products": [
+            {
+              "BasketProductIds": [
+                "line-live-1"
+              ],
+              "ProductId": "product-live-1",
+              "Name": "Test pizza",
+              "Quantity": 1,
+              "UnitPrice": 5.5,
+              "TotalPrice": 5.5,
+              "DiscountedPrice": null,
+              "ModifierGroups": [],
+              "CustomerNotes": ""
+            }
+          ],
+          "DeliveryCharge": 1.5,
+          "BasketTotals": {
+            "SubTotal": 5.5,
+            "AdjustmentsTotal": 0,
+            "FeesTotal": 1.8,
+            "Total": 7.3
+          }
+        }
+      },
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/basket/basket-live-1",
+      "request": null,
+      "response": {
+        "BasketId": "basket-live-1",
+        "RestaurantId": "123",
+        "RestaurantSeoName": "live-test-restaurant",
+        "Currency": "EUR",
+        "MenuGroupId": "menu-live-1",
+        "IsOrderable": true,
+        "BasketSummary": {
+          "Products": [
+            {
+              "BasketProductIds": [
+                "line-live-1"
+              ],
+              "ProductId": "product-live-1",
+              "Name": "Test pizza",
+              "Quantity": 1,
+              "UnitPrice": 5.5,
+              "TotalPrice": 5.5,
+              "DiscountedPrice": null,
+              "ModifierGroups": [],
+              "CustomerNotes": ""
+            }
+          ],
+          "DeliveryCharge": 1.5,
+          "BasketTotals": {
+            "SubTotal": 5.5,
+            "AdjustmentsTotal": 0,
+            "FeesTotal": 1.8,
+            "Total": 7.3
+          }
+        }
+      },
+      "status": 200
+    },
+    {
+      "method": "PUT",
+      "path": "/basket/basket-live-1",
+      "request": {
+        "basketId": "basket-live-1",
+        "product": {
+          "removed": [
+            {
+              "date": "2026-12-01T23:45:00.000Z",
+              "basketProductId": "line-live-1",
+              "modifierGroups": [],
+              "dealGroups": []
+            }
+          ]
+        }
+      },
+      "response": {
+        "BasketId": "basket-live-1",
+        "RestaurantId": "123",
+        "RestaurantSeoName": "live-test-restaurant",
+        "Currency": "EUR",
+        "MenuGroupId": "menu-live-1",
+        "IsOrderable": false,
+        "BasketSummary": {
+          "Products": [],
+          "DeliveryCharge": 1.5,
+          "BasketTotals": {
+            "SubTotal": 0,
+            "AdjustmentsTotal": 0,
+            "FeesTotal": 1.8,
+            "Total": 1.8
+          }
+        }
+      },
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/basket/basket-live-1",
+      "request": null,
+      "response": {
+        "BasketId": "basket-live-1",
+        "RestaurantId": "123",
+        "RestaurantSeoName": "live-test-restaurant",
+        "Currency": "EUR",
+        "MenuGroupId": "menu-live-1",
+        "IsOrderable": false,
+        "BasketSummary": {
+          "Products": [],
+          "DeliveryCharge": 1.5,
+          "BasketTotals": {
+            "SubTotal": 0,
+            "AdjustmentsTotal": 0,
+            "FeesTotal": 1.8,
+            "Total": 1.8
+          }
+        }
+      },
+      "status": 200
+    }
+  ],
+  "browser_writes": [
+    {
+      "operation": "updated",
+      "request": {
+        "basketId": "basket-live-1",
+        "orderDetails": {
+          "location": {
+            "geoLocation": {
+              "value": {
+                "latitude": 45.0,
+                "longitude": 13.0
+              }
+            }
+          }
+        },
+        "product": {
+          "updated": [
+            {
+              "date": "2026-12-01T23:45:00.000Z",
+              "basketProductId": "line-live-1",
+              "quantity": {
+                "change": 1,
+                "total": 2
+              },
+              "modifierGroups": [],
+              "dealGroups": [],
+              "customerNotes": ""
+            }
+          ]
+        }
+      },
+      "response": {
+        "BasketId": "basket-live-1",
+        "RestaurantId": "123",
+        "RestaurantSeoName": "live-test-restaurant",
+        "Currency": "EUR",
+        "MenuGroupId": "menu-live-1",
+        "IsOrderable": true,
+        "BasketSummary": {
+          "Products": [
+            {
+              "BasketProductIds": [
+                "line-live-1"
+              ],
+              "ProductId": "product-live-1",
+              "Name": "Test pizza",
+              "Quantity": 2,
+              "UnitPrice": 5.5,
+              "TotalPrice": 11.0,
+              "DiscountedPrice": null,
+              "ModifierGroups": [],
+              "CustomerNotes": ""
+            }
+          ],
+          "DeliveryCharge": 1.5,
+          "BasketTotals": {
+            "SubTotal": 11,
+            "AdjustmentsTotal": 0,
+            "FeesTotal": 1.8,
+            "Total": 12.8
+          }
+        }
+      },
+      "status": 200
+    },
+    {
+      "operation": "updated",
+      "request": {
+        "basketId": "basket-live-1",
+        "orderDetails": {
+          "location": {
+            "geoLocation": {
+              "value": {
+                "latitude": 45.0,
+                "longitude": 13.0
+              }
+            }
+          }
+        },
+        "product": {
+          "updated": [
+            {
+              "date": "2026-12-01T23:45:00.000Z",
+              "basketProductId": "line-live-1",
+              "quantity": {
+                "change": -1,
+                "total": 1
+              },
+              "modifierGroups": [],
+              "dealGroups": [],
+              "customerNotes": ""
+            }
+          ]
+        }
+      },
+      "response": {
+        "BasketId": "basket-live-1",
+        "RestaurantId": "123",
+        "RestaurantSeoName": "live-test-restaurant",
+        "Currency": "EUR",
+        "MenuGroupId": "menu-live-1",
+        "IsOrderable": true,
+        "BasketSummary": {
+          "Products": [
+            {
+              "BasketProductIds": [
+                "line-live-1"
+              ],
+              "ProductId": "product-live-1",
+              "Name": "Test pizza",
+              "Quantity": 1,
+              "UnitPrice": 5.5,
+              "TotalPrice": 5.5,
+              "DiscountedPrice": null,
+              "ModifierGroups": [],
+              "CustomerNotes": ""
+            }
+          ],
+          "DeliveryCharge": 1.5,
+          "BasketTotals": {
+            "SubTotal": 5.5,
+            "AdjustmentsTotal": 0,
+            "FeesTotal": 1.8,
+            "Total": 7.3
+          }
+        }
+      },
+      "status": 200
+    },
+    {
+      "operation": "removed",
+      "request": {
+        "basketId": "basket-live-1",
+        "orderDetails": {
+          "location": {
+            "geoLocation": {
+              "value": {
+                "latitude": 45.0,
+                "longitude": 13.0
+              }
+            }
+          }
+        },
+        "product": {
+          "removed": [
+            {
+              "date": "2026-12-01T23:45:00.000Z",
+              "basketProductId": "line-live-1",
+              "modifierGroups": [],
+              "dealGroups": []
+            }
+          ]
+        }
+      },
+      "response": {
+        "BasketId": "basket-live-1",
+        "RestaurantId": "123",
+        "RestaurantSeoName": "live-test-restaurant",
+        "Currency": "EUR",
+        "MenuGroupId": "menu-live-1",
+        "IsOrderable": false,
+        "BasketSummary": {
+          "Products": [],
+          "DeliveryCharge": 1.5,
+          "BasketTotals": {
+            "SubTotal": 0,
+            "AdjustmentsTotal": 0,
+            "FeesTotal": 1.8,
+            "Total": 1.8
+          }
+        }
+      },
+      "status": 200
+    }
+  ]
+}

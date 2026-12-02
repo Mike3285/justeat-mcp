@@ -1,0 +1,19 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "justeat-mcp",
+  "version": "0.1.0",
+  "description": "Explore Just Eat Italy restaurants and menus and manage a food cart locally.",
+  "keywords": ["food", "restaurants", "delivery"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "JustEat MCP",
+        "shortDescription": "Explore restaurants and manage a food cart",
+        "longDescription": "Find Just Eat Italy restaurants and menus, manage a local draft or authenticated basket, and continue checkout in your browser.",
+        "category": "Productivity",
+        "capabilities": ["Read", "Write"],
+        "defaultPrompt": ["Find restaurants near me.", "Help me explore a restaurant menu."]
+      }
+    }
+  }
+}

@@ -11,8 +11,8 @@ import os
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from justeat_mcp.auth import load_cookie_json  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
+from justeat_mcp.cookies import load_cookie_json  # noqa: E402
 
 
 def main():

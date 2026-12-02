@@ -2,7 +2,7 @@
 # Compare the SAME public URL with and without your own cookie header.
 set -euo pipefail
 umask 077
-cd "$(dirname "${BASH_SOURCE[0]}")/.."
+cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.."
 URL="${1:-https://www.justeat.it/area/34125-trieste}"
 COOKIE_FILE="${JE_COOKIE_FILE:-$(pwd)/.secrets/cookies.json}"
 [[ "$URL" =~ ^https://www\.justeat\.it/ ]] || { echo 'Only www.justeat.it is allowed' >&2; exit 2; }
@@ -10,7 +10,7 @@ COOKIE_FILE="${JE_COOKIE_FILE:-$(pwd)/.secrets/cookies.json}"
 mkdir -p .artifacts
 RUN_DIR="$(mktemp -d .artifacts/compare-XXXXXXXX)"
 chmod 700 "$RUN_DIR"
-python scripts/make_cookiejar.py --input "$COOKIE_FILE" --output "$RUN_DIR/cookies.netscape"
+python src/justeat_mcp/adapters/justeat.it/scripts/make_cookiejar.py --input "$COOKIE_FILE" --output "$RUN_DIR/cookies.netscape"
 for MODE in anonymous cookies; do
   args=()
   [[ "$MODE" == cookies ]] && args=(--cookie "$RUN_DIR/cookies.netscape")

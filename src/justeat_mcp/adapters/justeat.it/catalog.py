@@ -10,6 +10,7 @@ from urllib.parse import urljoin, urlsplit
 from bs4 import BeautifulSoup
 
 from .client import ensure_allowed_url
+from .next_catalog import state_from_html, restaurant_rows, filter_restaurants, menu_data
 
 MENU_PATH = re.compile(r"^/restaurants-[a-zA-Z0-9._%~-]+(?:/menu)?/?$")
 
@@ -52,6 +53,9 @@ def _canonical_restaurant(url: str) -> str | None:
 
 
 def extract_restaurants(html: str, search: str = "", limit: int = 20) -> list[dict]:
+    state = state_from_html(html)
+    if state is not None and "discovery" in state:
+        return filter_restaurants(restaurant_rows(state), query=search)[:max(1, min(limit, 500))]
     soup = BeautifulSoup(html, "html.parser")
     restaurants = {}
     for a in soup.select("a[href]"):
@@ -109,6 +113,9 @@ def extract_menu(html: str, restaurant_url: str, limit: int = 200) -> list[dict]
     The current Just Eat page may use React Flight payloads or private APIs. If so
     this intentionally returns [] rather than inventing products or prices.
     """
+    state = state_from_html(html)
+    if state is not None and "menu" in state:
+        return menu_data(state)["products"][:max(1, min(limit, 500))]
     soup = BeautifulSoup(html, "html.parser")
     products = {}
     for root in _embedded_json(soup):

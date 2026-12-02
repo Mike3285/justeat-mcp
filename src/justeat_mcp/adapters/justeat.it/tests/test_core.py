@@ -1,8 +1,8 @@
 import pytest
-from justeat_mcp.auth import load_cookie_json, read_cookies, auth_report
-from justeat_mcp.client import ensure_allowed_url
-from justeat_mcp.catalog import extract_restaurants, extract_menu
-from justeat_mcp.cart import DraftCart
+from justeat_mcp.adapters.justeat_it.auth import load_cookie_json, read_cookies, auth_report
+from justeat_mcp.adapters.justeat_it.client import ensure_allowed_url
+from justeat_mcp.adapters.justeat_it.catalog import extract_restaurants, extract_menu
+from justeat_mcp.adapters.justeat_it.cart import DraftCart
 
 
 def test_json_cookie_loading(tmp_path, monkeypatch):
@@ -92,7 +92,7 @@ def test_json_cookie_map_is_sent_only_on_authenticated_requests(tmp_path, monkey
     import asyncio
     import json
     import httpx
-    from justeat_mcp.client import JustEatClient
+    from justeat_mcp.adapters.justeat_it.client import JustEatClient
 
     path = tmp_path / "cookies.json"
     path.write_text(json.dumps({"je-at": "example-token", "je-rt": "example-refresh"}))
@@ -110,7 +110,7 @@ def test_json_cookie_map_is_sent_only_on_authenticated_requests(tmp_path, monkey
     def fake_async_client(*args, **kwargs):
         return real_async_client(*args, transport=transport, **kwargs)
 
-    monkeypatch.setattr("justeat_mcp.client.httpx.AsyncClient", fake_async_client)
+    monkeypatch.setattr("justeat_mcp.adapters.justeat_it.client.httpx.AsyncClient", fake_async_client)
 
     async def verify():
         client = JustEatClient()
@@ -121,3 +121,20 @@ def test_json_cookie_map_is_sent_only_on_authenticated_requests(tmp_path, monkey
     assert seen[0] == ""
     assert "je-at=example-token" in seen[1]
     assert "je-rt=example-refresh" in seen[1]
+
+
+def test_draft_optional_and_required_modifiers():
+    cart = DraftCart()
+    options = {'missing_option_references': [], 'deal_groups': [], 'modifier_groups': [
+        {'id': 'g', 'name': 'Extras', 'min_choices': 0, 'max_choices': 2, 'options': [
+            {'modifier_id': 'm', 'min_choices': 0, 'max_choices': 2, 'addition_price_eur': 1.5}]}]}
+    cart.remember_products('https://www.justeat.it/restaurants-x/menu', [
+        {'id': 'p', 'name': 'Pizza', 'price_eur': '9.00', 'options_may_be_required': True, 'options': options}])
+    result = cart.add('p', 1, [{'group_id': 'g', 'modifier_id': 'm', 'quantity': 1}])
+    assert result['estimated_subtotal_eur'] == '10.50'
+    cart.clear()
+    assert cart.add('p', 1)['estimated_subtotal_eur'] == '9.00'
+    options['modifier_groups'][0]['min_choices'] = 1
+    cart.clear()
+    with pytest.raises(ValueError):
+        cart.add('p', 1)

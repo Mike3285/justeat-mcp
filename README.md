@@ -1,101 +1,183 @@
-# Just Eat Italia — experimental local MCP
+# 🍕 JustEat MCP
 
-> **Status: research prototype.** Public restaurant discovery and menu extraction are best-effort and not live-verified from this workspace. The cart is a **LOCAL DRAFT**: it is NOT synchronized with Just Eat. No real purchase/checkout automation is implemented, and no payment is ever initiated.
+JustEat MCP permette di cercare ristoranti, consultare menu e preparare il carrello di Just Eat Italia direttamente da
+un assistente AI compatibile con MCP, come Codex.
 
-## Setup (Ubuntu, zsh)
+Funziona sul tuo computer, senza server esterni.
+
+**La conferma dell'ordine è volutamente esclusa dalle funzionalità**
+
+Il bot vi preparerà l'ordine con ristoranti e cibi da voi scelti, e vi aprirà il broswer direttamente sulla pagina di
+riepilogo dell'ordine, pronto per essere confermato manualmente e inviato.
+
+**L'assistente NON può inviare ordini autonomamente**
+
+## 🚀 Installazione
+
+### Requisiti
+
+- [Git](https://git-scm.com/)
+- Python 3.11 o superiore
+- [uv](https://docs.astral.sh/uv/getting-started/installation/)
+- Un assistente compatibile con MCP, ad esempio [Codex](https://developers.openai.com/codex/)
+
+Clona il repository e installa le dipendenze:
 
 ```bash
-cd justeat_mcp
-uv sync --extra dev
-uv run pytest -q
-uv run justeat-mcp
+git clone https://github.com/Mike3285/food-mcp.git
+cd food-mcp
+uv sync
 ```
 
-The MCP server uses **stdio**. Configure your MCP host with `uv`, argument `--directory /absolute/path/to/justeat_mcp run justeat-mcp`. If necessary, pass `JE_COOKIE_FILE=/absolute/path/to/justeat_mcp/.secrets/cookies.json` and `TRAWL_URL=http://127.0.0.1:8191` as environment variables. Do not send cookie values as tool arguments or expose the stdio process to untrusted clients.
+## Funzionalità
 
-## Local auth configuration
+- Puoi discutere della cena con il tuo assistente AI
+- Se la memoria è attiva, puoi dirgli "ordina il solito!" e sentirti simpatico
+- Puoi fargli fare analisi e ricerche per trovare il kebab che costa meno della città
+- Con i comandi vocali puoi di nuovo provare l'ebbrezza di dire a qualcuno cosa mangerai stasera
+- Può scegliere direttamente che cosa farti mangiare stasera, per quando non hai voglia nemmeno di pensarci
+- Perfetta integrazione per maggiordomi AI
 
-Save your cookies as a **JSON object mapping cookie names to strings**, including `je-at` and `je-rt` if present. Do not paste credentials into source code or share real authentication tokens. Example shape (placeholder values only):
+## 🍔 Modalità normale — senza autenticazione
+
+Non è necessario avere un account Just Eat per utilizzare le funzionalità di base:
+
+- Cercare ristoranti per città e CAP.
+- Scoprire nuovi ristoranti e tipi di cucina.
+- Confrontare prezzi, valutazioni e tempi di consegna.
+- Consultare menu, ingredienti e personalizzazioni.
+- Preparare un carrello
+
+L'assistente ti aprirà il browser e alla fine potrai autenticarti e pagare in autonomia
+
+### Attivazione in Codex
+
+Dalla cartella del progetto, esegui:
+
+```bash
+codex mcp add food-mcp -- uv --directory "$PWD" run food-mcp
+```
+
+Verifica che il server sia registrato:
+
+```bash
+codex mcp list
+```
+
+Avvia Codex:
+
+```bash
+codex
+```
+
+Digita `/mcp` per visualizzare gli strumenti disponibili.
+
+### Prova a chiedere
+
+- "Quali pizzerie sono aperte a Milano, CAP 20121?"
+- "Vorrei mangiare sushi spendendo meno di 20 euro, dove lo ordino?"
+- "Stasera kebabbino, dov'è il più vicino?"
+- "Che cosa c'è di aperto a quest'ora?"
+
+## 🔧 Modalità avanzata — con autenticazione
+
+Collegando il tuo account Just Eat, il browser potrà aprirsi già loggato, così potrai usare i tuoi metodi di pagamento
+salvati per completare il tuo ordine
+
+### 🔑 Autenticazione
+
+Non è necessario effettuare il login dal browser ogni volta: puoi salvare i cookie della tua sessione Just Eat in un
+file locale e riutilizzarli finché sono validi.
+
+1. Accedi normalmente a Just Eat dal tuo browser e seleziona l'indirizzo di consegna.
+2. Premi `F12` e apri la sezione **Archiviazione → Cookie** (Firefox) oppure **Application → Cookies** (Chrome).
+3. Seleziona il dominio Just Eat e copia i valori dei cookie indicati nel file `.secrets/cookies.json`.
+4. Apri il file e inserisci i valori corrispondenti.
+
+Il file `.secrets/cookies.json` viene creato automaticamente al primo avvio, con i valori inizialmente vuoti.
+Non devi crearlo manualmente. 
+
+Inserisci i valori dei tuoi cookie tra le virgolette:
 
 ```json
 {
-  "je-at": "<your-access-token>",
-  "je-rt": "<your-refresh-token>",
-  "je-auser": "<your-anonymous-id>",
-  "activeAddress": "%7B%7D"
+  "je-at": "",
+  "je-rt": "", 
+  "je-auser": "",
+  "activeAddress": ""
 }
 ```
 
-Values are passed to `httpx` as cookies (the library builds HTTP headers internally). JSON stays the **sole private configuration format**. The curl comparison creates a *temporary* Netscape jar from JSON under `.artifacts/`, without modifying your source file.
+Salva il file e riavvia l'assistente. Per verificare la sessione, chiedi:
+
+> Sono autenticato su Just Eat?
+
+I cookie rimangono sul tuo computer. **Non condividerli, non inserirli nelle conversazioni con l'assistente e non
+pubblicare il file su GitHub.**
+
+Se la sessione scade e il rinnovo automatico non riesce, dovrai aggiornare i cookie.
+
+### 🌐 Abilitare il browser per il checkout
+
+Installa i componenti del browser Camoufox:
 
 ```bash
-install -d -m 700 .secrets
-umask 077
-cp cookies.example.json .secrets/cookies.json
-nano .secrets/cookies.json
-chmod 600 .secrets/cookies.json
-export JE_COOKIE_FILE="$PWD/.secrets/cookies.json"
+uv run python -m camoufox fetch
 ```
 
-Avoid pasting secrets into shell commands, chat messages, Git or remote logs. The MCP `connection_status` tool lists **only cookie names**, never values. The configured JSON cookie file is **not used for anonymous catalog requests**; it is reserved for an authenticated adapter once real customer/cart API calls have been mapped and validated. This is intentional.
-
-## Two curl tests with and without cookies
+Se hai già registrato il MCP in modalità normale, aggiorna la configurazione:
 
 ```bash
-export JE_COOKIE_FILE="$PWD/.secrets/cookies.json"
-./scripts/compare_curl.sh 'https://www.justeat.it/area/34125-trieste'
+codex mcp remove food-mcp
+
+codex mcp add food-mcp \
+  --env "JE_COOKIE_FILE=$PWD/.secrets/cookies.json" \
+  --env JE_BROWSER_ENABLED=true \
+  -- uv --directory "$PWD" run food-mcp
 ```
 
-The script performs two curl requests and prints sanitized status/size/hash/challenge indications. Raw responses and a derived curl jar are stored under `.artifacts/`, permissions 700 and ignored by Git. **Do not share raw HTML, raw headers, or the cookie jar.** Different body hashes are not proof of login: compare an **account-only page** on your own browser if needed, and confirm whether it shows YOUR logged-in account. The script restricts URL host to www.justeat.it.
+Riavvia Codex.
 
-For TRAWL connectivity (existing local TRAWL installation):
+Ora puoi chiedere, ad esempio:
+
+- «Aggiungi due Margherite con impasto normale al carrello.»
+- «Aggiungi una Coca-Cola e rimuovi una pizza.»
+- «Quanto costa l'ordine, consegna inclusa?»
+- «Aprimi il riepilogo dell'ordine.»
+
+L'apertura automatica del checkout è ancora sperimentale: se necessario, prosegui manualmente nella finestra del
+browser.
+
+**Conferma e pagamento devono sempre essere confermate dall'utente.**
+
+## 🧩 Utilizzo come plugin desktop
+
+Il repository include i manifest per i client desktop compatibili con Agent Plugins.
+
+Puoi creare il pacchetto del plugin con:
 
 ```bash
-curl -sS http://127.0.0.1:8191/health | jq
-curl -sS -X POST http://127.0.0.1:8191/v1 \
-  -H 'Content-Type: application/json' \
-  -d '{"cmd":"request.get","url":"https://www.justeat.it/area/34125-trieste","maxTimeout":60000}' \
-  | jq '{status, httpStatus: .solution.status, responseSize: (.solution.response | length)}'
+python3 scripts/package_plugin.py
 ```
 
-TRAWL may use its own browser/cookies; this is **not** equivalent to a logged-in Just Eat session. `TRAWL_URL` is only used as fallback for PUBLIC pages on a detected anti-bot challenge. TRAWL also exposes `POST /sessions`, session-specific scraping, `/sessions/:id/eval`, and `/sessions/:id/cookies` to preserve an isolated browser context when necessary. Do not upload secrets to shared TRAWL instances.
+Per l'installazione tramite marketplace locale, consulta
+la [guida ai plugin OpenAI](https://developers.openai.com/plugins/build/plugins).
 
-## Determine how the real basket works: local HAR analysis
+Il server funziona localmente tramite stdio e non è direttamente utilizzabile da ChatGPT Web.
 
-On your own browser, with your own Just Eat account:
+## 🔄 Aggiornamenti
 
-1. Open Firefox DevTools → **Network**, enable **Persist Logs** and filter Fetch/XHR. Log in normally.
-2. Open the Trieste restaurant list, visit a restaurant, inspect products, choose variants, add ONE low-cost item to the real basket and remove it again. **Do not confirm an order or pay.**
-3. Export HAR **locally**, then run `uv run python scripts/har_summary.py your-recording.har`.
-4. Identify requests used for list/menu/basket and record method, host/path, resource identifiers and HTTP status; compare replay with and without your private cookies locally.
-5. HAR contains tokens, personal details, addresses and potentially payment metadata: **do not share the raw file**. Only share the sanitized `har_summary.py` output, and redact any customer-identifying paths before sharing it.
+Per aggiornare il progetto all'ultima versione, dalla cartella del progetto esegui:
 
-When native basket routes, CSRF tokens, required headers, option selections and state transitions have been verified, implement a separate `BasketAdapter` using these real endpoints. Keep `GET` catalog requests separate from all basket mutations. Do not substitute guessed `/api/cart` routes.
+```bash
+git pull
+uv sync
+```
 
-## MCP tools implemented
+## ⚠️ Note
 
-- `connection_status`: cookie names and local configuration (not a login test)
-- `search_restaurants`: scan the public Trieste listing, optionally filter by restaurant name
-- `restaurant_menu`: read public structured HTML/JSON; might return an empty result if the page uses React Flight/private APIs
-- `search_menu`: search recognized menu records
-- `select_restaurant`: choose a restaurant and clear the local draft
-- `add_to_draft_cart`, `remove_from_draft_cart`, `view_draft_cart`, `clear_draft_cart`: ONLY local draft actions
-- `checkout_handoff`: browser link and a warning that draft items **must be re-entered manually**; no external purchase
+JustEat MCP è un progetto sperimentale, indipendente e non affiliato a Just Eat.
 
-The parser and examples are illustrative, not a claim that Just Eat exposes stable publicly documented APIs. Address-specific availability, modifier requirements, delivery costs and discounts are not yet integrated.
+Il rinnovo automatico della sessione e il checkout non sono ancora completamente verificati.
 
-## Safety decisions
-
-- Only HTTPS `justeat.it`/`www.justeat.it` URLs are accepted by the HTTP adapter. Redirects to foreign origins are rejected.
-- Requests are serialized with a minimum 1.5-second gap. No bulk crawling.
-- Auth cookie values are only read from a private file, and never included in MCP outputs or TRAWL public fallback requests.
-- Product IDs in the draft are derived from extracted records. No verified Just Eat product or variation IDs exist yet.
-- A final MCP confirmation must not initiate an order: confirmation and payment happen in the user's own browser until an independently verified checkout adapter and explicit human approval flow exist.
-
-## Further work
-
-Define and test `RestaurantAdapter`, `MenuAdapter`, `BasketAdapter` independently with redacted fixtures captured from the real browser. Basket state needs synchronization with Just Eat (including address, service availability, options, price, totals, promo, CSRF and anti-fraud checks). Any network-mutating order submission must require a distinct explicit confirmation and a payment handoff. Inspect applicable site terms before automating transactions.
-
-## Codex integration (example)
-
-Copy/edit the contents of `codex_config.example.toml` into `~/.codex/config.toml` (do **not** overwrite your existing configuration). Replace `/home/bwian/Projects/justeat_mcp` with your actual extracted project directory. Verify with `codex mcp list`. `JE_COOKIE_FILE` is optional until the authenticated adapter is implemented. `TRAWL_URL` is optional and used only when a public page is challenged.
+Utilizza il progetto nel rispetto delle condizioni del servizio.

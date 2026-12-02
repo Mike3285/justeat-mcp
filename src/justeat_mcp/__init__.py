@@ -1,2 +1,2 @@
-"""Just Eat Italy MCP research prototype."""
+"""Reusable components for food delivery MCP adapters."""
 __version__ = "0.1.0"

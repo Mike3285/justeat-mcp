@@ -1,16 +1,13 @@
-"""Polite public HTML retrieval; optional TRAWL fallback for public catalog only."""
+"""Throttled HTML retrieval with restricted redirects and public TRAWL fallback."""
 from __future__ import annotations
 
 import asyncio
 import os
-from urllib.parse import urljoin, urlsplit
+from collections.abc import Callable
+from urllib.parse import urljoin
 
 import httpx
 
-from .auth import read_cookies
-
-AREA_URL = "https://www.justeat.it/area/34125-trieste"
-ALLOWED_HOSTS = {"www.justeat.it", "justeat.it"}
 USER_AGENT = (
     "Mozilla/5.0 (X11; Linux x86_64; rv:134.0) "
     "Gecko/20100101 Firefox/134.0"
@@ -21,26 +18,20 @@ class SiteError(RuntimeError):
     pass
 
 
-def ensure_allowed_url(url: str) -> str:
-    parsed = urlsplit(url)
-    if parsed.scheme != "https" or parsed.hostname not in ALLOWED_HOSTS or parsed.port is not None:
-        raise ValueError("Only HTTPS URLs on justeat.it or www.justeat.it are permitted")
-    if parsed.username or parsed.password:
-        raise ValueError("URLs containing credentials are not permitted")
-    if parsed.path.startswith("//"):
-        raise ValueError("Invalid URL path")
-    return url
-
-
-class JustEatClient:
-    def __init__(self) -> None:
+class SiteClient:
+    def __init__(self, *, validate_url: Callable[[str], str], cookie_reader: Callable[[], dict[str, str]],
+                 accept_language: str = "en", site_name: str = "Site") -> None:
+        self.validate_url = validate_url
+        self.cookie_reader = cookie_reader
+        self.accept_language = accept_language
+        self.site_name = site_name
         self._lock = asyncio.Lock()
         self._last_request = 0.0
         self.trawl_url = os.getenv("TRAWL_URL", "").rstrip("/")
 
     async def get_html(self, url: str, *, public: bool = True) -> str:
         """Always public for catalog; auth cookies deliberately not sent to TRAWL."""
-        ensure_allowed_url(url)
+        self.validate_url(url)
         async with self._lock:
             now = asyncio.get_running_loop().time()
             await asyncio.sleep(max(0.0, 1.5 - (now - self._last_request)))
@@ -56,23 +47,23 @@ class JustEatClient:
         headers = {
             "User-Agent": USER_AGENT,
             "Accept": "text/html,application/xhtml+xml",
-            "Accept-Language": "it-IT,it;q=0.9,en;q=0.5",
+            "Accept-Language": self.accept_language,
         }
         # httpx serializes the JSON name/value map to an HTTP Cookie header.
         # Never pass this map to TRAWL or to a cross-origin redirect.
-        cookies = read_cookies() if not public else {}
+        cookies = self.cookie_reader() if not public else {}
         async with httpx.AsyncClient(timeout=25, follow_redirects=False, cookies=cookies) as client:
             for _ in range(5):
                 resp = await client.get(url, headers=headers)
                 if resp.status_code in {301, 302, 303, 307, 308}:
                     dest = urljoin(url, resp.headers.get("location", ""))
-                    ensure_allowed_url(dest)  # Prevent credentials crossing domains.
+                    self.validate_url(dest)  # Prevent credentials crossing domains.
                     url = dest
                     continue
                 if resp.status_code in {403, 429, 503} or "just a moment" in resp.text[:3000].lower():
                     raise SiteError(f"Possible anti-bot challenge: HTTP {resp.status_code}")
                 if resp.status_code >= 400:
-                    raise SiteError(f"Just Eat returned HTTP {resp.status_code}")
+                    raise SiteError(f"{self.site_name} returned HTTP {resp.status_code}")
                 if len(resp.content) > 12_000_000:
                     raise SiteError("HTML too large for this prototype")
                 if "html" not in resp.headers.get("content-type", "").lower():
