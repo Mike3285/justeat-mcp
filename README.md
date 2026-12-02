@@ -1,6 +1,11 @@
 # 🍕 JustEat MCP
 __Una storia di noia, vibecoding, fame e pigrizia__ 
 
+[![PyPI](https://img.shields.io/pypi/v/justeat-mcp)](https://pypi.org/project/justeat-mcp/)
+[![Downloads](https://img.shields.io/pypi/dm/justeat-mcp)](https://pypi.org/project/justeat-mcp/)
+[![GitHub Stars](https://img.shields.io/github/stars/Mike3285/justeat-mcp)](https://github.com/Mike3285/justeat-mcp)
+[![Python](https://img.shields.io/pypi/pyversions/justeat-mcp)](https://pypi.org/project/justeat-mcp/)
+
 JustEat MCP permette di cercare ristoranti, consultare menu e preparare il carrello di Just Eat Italia direttamente da
 un assistente AI compatibile con MCP, come Codex. Tutto senza muoverti dal divano.
 
@@ -52,7 +57,27 @@ Una volta riavviato l'agente, prova a chiedergli:
 
 Buon appetito! 🍕
 
-## 🚀 Installazione __"come ai vecchi tempi"__
+## Installazione nei principali client MCP
+### OpenAI Codex
+codex mcp add justeat -- uvx justeat-mcp@latest
+
+### Claude Code
+claude mcp add --scope user --transport stdio justeat -- uvx justeat-mcp@latest
+
+### VS Code
+code --add-mcp '{"name":"justeat","type":"stdio","command":"uvx","args":["justeat-mcp@latest"]}'
+
+### Claude Desktop, Cursor, LM Studio e altri client compatibili
+{
+  "mcpServers": {
+    "justeat": {
+      "command": "uvx",
+      "args": ["justeat-mcp@latest"]
+    }
+  }
+}
+
+## 🚀 Installazione __"come ai vecchi tempi"__ (sorgente)
 
 ### Requisiti
 
