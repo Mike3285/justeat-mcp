@@ -4,7 +4,7 @@ __Una storia di noia, vibecoding, fame e pigrizia__
 JustEat MCP permette di cercare ristoranti, consultare menu e preparare il carrello di Just Eat Italia direttamente da
 un assistente AI compatibile con MCP, come Codex. Tutto senza muoverti dal divano.
 
-Perché interrompere il lavoro per perderti tra menu ricchi di immagini patatine fatte con l'AI e indecisione?
+Perché interrompere il lavoro per perderti tra menu ricchi di foto di patatine fatte con l'AI e indecisione?
 Apri un altra tab, fatti consigliare dall'agente qualcosa e ordinalo, senza intaccare la tua produttività!
 
 
