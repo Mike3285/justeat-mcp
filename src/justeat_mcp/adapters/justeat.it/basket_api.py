@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import math
 import re
 from datetime import datetime, timezone
 from urllib.parse import unquote, urlsplit
@@ -11,8 +10,8 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
-from .auth import read_cookies
-from .auth_manager import fresh_cookies, session_identity
+from .auth import has_login_cookies, read_cookies
+from .auth_manager import fresh_cookies, guest_cookies, session_identity
 from .menu_cdn import product_options
 
 BASE = 'https://i18n.api.just-eat.io'
@@ -42,27 +41,36 @@ def restaurant_slug(url):
 
 
 def auth_headers(cookies, basket=False):
-    if not cookies.get('je-at') or not cookies.get('je-auser'):
-        raise ValueError('Configure je-at and je-auser in the private cookie JSON')
-    h = {'Authorization': 'Bearer ' + cookies['je-at'], 'x-je-auser': cookies['je-auser'],
+    if not cookies.get('je-auser'):
+        raise ValueError('Just Eat session cookie je-auser is missing')
+    h = {'x-je-auser': cookies['je-auser'],
          'x-jet-application': 'OneWeb', 'accept-tenant': 'it', 'Accept': 'application/json',
          'Origin': 'https://www.justeat.it', 'Referer': 'https://www.justeat.it/'}
+    if cookies.get('je-at'):
+        h['Authorization'] = 'Bearer ' + cookies['je-at']
     if basket:
         h.update({'x-jet-feature-' + flag: 'true' for flag in _FLAGS})
     return h
 
 
+def checked_location(latitude: float, longitude: float) -> dict[str, float]:
+    if isinstance(latitude, bool) or isinstance(longitude, bool):
+        raise ValueError('Delivery coordinates must be numbers')
+    try:
+        lat, lng = float(latitude), float(longitude)
+    except (TypeError, ValueError, OverflowError):
+        raise ValueError('Delivery coordinates must be numbers') from None
+    if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+        raise ValueError('Delivery coordinates are outside their valid range')
+    return {'latitude': lat, 'longitude': lng}
+
+
 def location(cookies):
     try:
         loc = json.loads(unquote(cookies['activeAddress']))['address']['location']
-        lat, lng = loc['lat'], loc['lng']
-        if isinstance(lat, bool) or isinstance(lng, bool): raise ValueError()
-        lat, lng = float(lat), float(lng)
-        if not (math.isfinite(lat) and math.isfinite(lng) and -90 <= lat <= 90 and -180 <= lng <= 180):
-            raise ValueError()
+        return checked_location(loc['lat'], loc['lng'])
     except (KeyError, TypeError, ValueError):
-        raise ValueError('activeAddress must contain valid delivery coordinates') from None
-    return {'latitude': lat, 'longitude': lng}
+        raise ValueError('Supply delivery_coordinates or configure a valid activeAddress cookie') from None
 
 
 def checked_quantity(value):
@@ -142,8 +150,14 @@ class BasketAPI:
     def __init__(self, transport=None):
         self.transport = transport
 
-    async def cookies(self):
-        return await fresh_cookies(transport=self.transport, reader=read_cookies)
+    async def cookies(self, restaurant_url: str | None = None):
+        cookies = read_cookies()
+        if has_login_cookies(cookies):
+            return await fresh_cookies(transport=self.transport, reader=read_cookies)
+        if cookies.get('je-auser') or restaurant_url is None:
+            return cookies
+        restaurant_slug(restaurant_url)
+        return await guest_cookies(restaurant_url, transport=self.transport, reader=read_cookies)
 
     async def _request(self, method, path, *, payload=None, basket=False, cookies=None):
         allowed = ((method == 'POST' and path == '/basket') or
@@ -170,7 +184,11 @@ class BasketAPI:
             return result
 
     async def verify_auth(self):
-        profile = await self._request('GET', '/applications/international/consumer/me')
+        cookies = read_cookies()
+        if not has_login_cookies(cookies):
+            status = 'guest' if cookies.get('je-auser') else 'not_authenticated'
+            return {'login_verified': False, 'status': status, 'account_details_returned': False}
+        profile = await self._request('GET', '/applications/international/consumer/me', cookies=await self.cookies())
         if not profile.get('ConsumerStatus') or not profile.get('Email'):
             raise ApiError('Unexpected authenticated profile schema')
         return {'login_verified': True, 'status': 'authenticated', 'account_details_returned': False}
@@ -213,6 +231,7 @@ class RemoteBasket:
         self.lock = asyncio.Lock()
         self.data = None
         self.geo = None
+        self.uses_saved_location = True
         self.session = None
         self.uncertain = False
         self.handed_off = False
@@ -240,26 +259,33 @@ class RemoteBasket:
         return {'basketId': self.data['BasketId'], 'orderDetails': {'location': {'geoLocation': {'value': self.geo}}}}
 
     def _same_location(self, cookies):
-        if location(cookies) != self.geo: raise ValueError('Delivery location changed; do not modify this basket')
+        if self.uses_saved_location and location(cookies) != self.geo:
+            raise ValueError('Delivery location changed; do not modify this basket')
         if session_identity(cookies) != self.session:
             raise ValueError('Credentials changed; start a new MCP session after checking the basket')
 
-    async def add(self, restaurant_url, menu, variation_id, quantity=1, modifiers=None, customer_notes='', menu_group_id=None):
+    async def add(self, restaurant_url, menu, variation_id, quantity=1, modifiers=None, customer_notes='',
+                  menu_group_id=None, delivery_coordinates: tuple[float, float] | None = None):
         async with self.lock:
             self._check()
             if not menu.get('cdn_complete'): raise ValueError('Menu incomplete')
             slug = restaurant_slug(restaurant_url)
             product, p = make_product(menu, variation_id, quantity, modifiers, customer_notes)
-            cookies = await self.api.cookies()
             group = choose_group(menu, p, menu_group_id or (self.data['MenuGroupId'] if self.data else None))
+            explicit_geo = checked_location(*delivery_coordinates) if delivery_coordinates is not None else None
             if self.data is None:
-                self.geo = location(cookies)
+                cookies = await self.api.cookies(restaurant_url)
+                self.uses_saved_location = explicit_geo is None
+                self.geo = location(cookies) if self.uses_saved_location else explicit_geo
                 self.session = session_identity(cookies)
                 payload = {'deals': [], 'products': [product], 'orderDetails': {'location': {'geoLocation': self.geo}},
                            'menuGroupId': group, 'restaurantSeoName': slug, 'serviceType': 'delivery', 'consents': []}
                 return await self._write(payload, cookies, create=True)
             if slug != self.data['RestaurantSeoName'] or str(menu['restaurant_id']) != str(self.data['RestaurantId']):
                 raise ValueError('Basket already belongs to a different restaurant')
+            if explicit_geo is not None and explicit_geo != self.geo:
+                raise ValueError('Delivery location changed; do not modify this basket')
+            cookies = await self.api.cookies()
             self._same_location(cookies)
             payload = {**self._update_base(), 'deal': {'added': []}, 'product': {'added': [product]},
                        'selectedServiceType': {'date': timestamp(), 'value': 'delivery'},
@@ -318,9 +344,12 @@ class RemoteBasket:
             self.data = data
             if not data['BasketSummary']['Products'] or data['IsOrderable'] is not True:
                 raise ValueError('Basket no longer orderable')
-            await self.api.checkout_options(self.data['BasketId'], cookies)
+            authenticated = has_login_cookies(cookies)
+            if authenticated:
+                await self.api.checkout_options(self.data['BasketId'], cookies)
             self.handed_off = True
             return {**self.view(), 'status': 'manual_browser_handoff_required',
-                    'checkout_url': CHECKOUT_PAGE, 'checkout_options_reachable': True,
+                    'checkout_url': CHECKOUT_PAGE, 'checkout_options_reachable': authenticated,
+                    'guest_session': not authenticated,
                     'browser_basket_link_verified': False, 'requires_human_action': True,
-                    'warning': 'Checkout URL alone may open another basket. Verify basket contents in the logged-in browser. The browser storage bridge is not yet verified.'}
+                    'warning': 'Open the browser session that contains this basket and verify its contents.'}

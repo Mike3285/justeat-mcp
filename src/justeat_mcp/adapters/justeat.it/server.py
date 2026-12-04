@@ -195,10 +195,17 @@ async def get_delivery_menu_groups(restaurant_url: str) -> dict:
 
 async def add_to_cart(restaurant_url: str, variation_id: str, quantity: int = 1,
                       modifiers: list[dict] | None = None, customer_notes: str = "",
-                      menu_group_id: str | None = None) -> dict:
-    """Create a real basket with the first product or add to the existing one. Each modifier needs group_id, modifier_id, quantity. Never places an order."""
+                      menu_group_id: str | None = None,
+                      delivery_coordinates: tuple[float, float] | None = None) -> dict:
+    """Add to a real Just Eat basket as a guest or with a configured login.
+
+    For a new delivery basket, pass the verified delivery (latitude, longitude)
+    if the cookie file has no activeAddress. Do not guess the user's location.
+    Each modifier needs group_id, modifier_id and quantity. This tool prepares a basket.
+    """
     menu = await _load_menu(restaurant_url)
-    return await remote.add(restaurant_url, menu, variation_id, quantity, modifiers, customer_notes, menu_group_id)
+    return await remote.add(restaurant_url, menu, variation_id, quantity, modifiers, customer_notes,
+                            menu_group_id, delivery_coordinates)
 
 
 async def get_cart(refresh: bool = True) -> dict:
@@ -227,7 +234,13 @@ async def prepare_checkout() -> dict:
     result.update(browser)
     if browser.get('browser_checkout_verified'):
         result.update(status='awaiting_user_confirmation', browser_basket_link_verified=True,
-                      warning='Review contents, address, login and final charges in the browser; only you may confirm and pay.')
+                      warning='Review contents, address and final charges in the browser; only you may confirm and pay.')
+    elif result['guest_session']:
+        result['status'] = 'manual_browser_review_required'
+        if browser.get('browser_basket_link_verified'):
+            result['warning'] = 'Review the basket and enter any missing delivery details in the browser to proceed as a guest.'
+        else:
+            result['warning'] = 'The guest basket exists, but the browser could not verify it. Use the same guest session when opening Just Eat.'
     else:
         result.update(status='manual_browser_review_required',
                       warning='Checkout was not verified. Review the opened menu or sign in manually; the standalone checkout URL may not restore the basket.')

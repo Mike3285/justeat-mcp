@@ -31,7 +31,11 @@ def initialize_cookie_file() -> None:
 def read_cookies() -> dict[str, str]:
     """Read a private JSON file specified by JE_COOKIE_FILE (empty when unset)."""
     filepath = os.getenv("JE_COOKIE_FILE", "").strip()
-    return load_cookie_json(filepath) if filepath else {}
+    return load_cookie_json(filepath, allow_empty=True) if filepath else {}
+
+
+def has_login_cookies(cookies: dict[str, str]) -> bool:
+    return bool(cookies.get('je-at') or cookies.get('je-rt'))
 
 
 def auth_report() -> dict:
@@ -41,7 +45,8 @@ def auth_report() -> dict:
         "cookie_file_configured": bool(os.getenv("JE_COOKIE_FILE", "").strip()),
         "cookie_format": "json",
         "cookie_names": names,  # Names only, never values.
-        "documented_login_cookies_present": sorted(set(names) & AUTH_COOKIE_NAMES),
+        "documented_login_cookies_present": sorted(name for name in AUTH_COOKIE_NAMES if cookies.get(name)),
+        "guest_session_present": bool(cookies.get("je-auser")) and not has_login_cookies(cookies),
         "login_verified": False,  # Requires a verified account endpoint.
         "note": "Cookie presence does not establish a valid authenticated session.",
     }

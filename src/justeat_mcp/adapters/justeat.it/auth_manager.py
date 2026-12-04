@@ -8,9 +8,12 @@ import os
 import tempfile
 import time
 from pathlib import Path
+from uuid import UUID
 
 import httpx
-from .auth import read_cookies
+from justeat_mcp.client import USER_AGENT
+
+from .auth import has_login_cookies, read_cookies
 
 TOKEN_URL = 'https://auth.justeat.it/connect/token'
 _lock = asyncio.Lock()
@@ -27,6 +30,10 @@ def claims(token):
 
 
 def session_identity(cookies):
+    if not has_login_cookies(cookies):
+        if not cookies.get('je-auser'):
+            raise ValueError('Just Eat guest session is missing')
+        return (None, None, cookies['je-auser'])
     # Unverified claims are used only for continuity checks, not login verification.
     data = claims(cookies.get('je-at', ''))
     if not data.get('iss') or not data.get('sub') or not cookies.get('je-auser'):
@@ -50,6 +57,34 @@ def _atomic_write(path, data):
         os.replace(tmp, path)
     finally:
         if os.path.exists(tmp): os.unlink(tmp)
+
+
+async def guest_cookies(restaurant_url: str, *, transport=None, reader=read_cookies) -> dict[str, str]:
+    async with _lock:
+        cookies = reader()
+        if has_login_cookies(cookies):
+            raise ValueError('Cookie file changed; retry with the configured session')
+        if cookies.get('je-auser'):
+            return cookies
+        path = Path(os.environ['JE_COOKIE_FILE']).expanduser().resolve(strict=True)
+        try:
+            async with httpx.AsyncClient(timeout=20, follow_redirects=False, trust_env=False, transport=transport) as client:
+                response = await client.get(restaurant_url, headers={'User-Agent': USER_AGENT, 'Accept-Language': 'it-IT'})
+        except httpx.HTTPError:
+            raise RuntimeError('Could not open a Just Eat guest session') from None
+        if response.status_code != 200:
+            raise RuntimeError(f'Just Eat guest session returned HTTP {response.status_code}')
+        guest_id = response.cookies.get('je-auser')
+        try:
+            if not guest_id or str(UUID(guest_id)) != guest_id.lower():
+                raise ValueError()
+        except ValueError:
+            raise RuntimeError('Just Eat did not issue a valid guest session cookie') from None
+        if reader() != cookies:
+            raise RuntimeError('Cookie file changed during guest initialization; retry with the current session')
+        updated = {**cookies, 'je-auser': guest_id}
+        _atomic_write(path, updated)
+        return updated
 
 
 async def fresh_cookies(*, transport=None, reader=read_cookies, margin=120):

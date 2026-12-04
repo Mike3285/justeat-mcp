@@ -9,7 +9,7 @@ from pathlib import Path
 COOKIE_NAME_RE = re.compile(r"^[!#$%&'*+.^_`|~0-9A-Za-z-]+$")
 
 
-def load_cookie_json(filepath: str | os.PathLike[str]) -> dict[str, str]:
+def load_cookie_json(filepath: str | os.PathLike[str], *, allow_empty: bool = False) -> dict[str, str]:
     """Read a JSON object of {cookie_name: cookie_value} from a private file.
 
     This is the on-disk format: no manual Cookie-header or Netscape-jar editing.
@@ -23,10 +23,11 @@ def load_cookie_json(filepath: str | os.PathLike[str]) -> dict[str, str]:
     if path.stat().st_size > 128_000:
         raise ValueError("Cookie JSON file is unexpectedly large")
     try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
+        raw = path.read_text(encoding="utf-8")
+        payload = {} if allow_empty and not raw.strip() else json.loads(raw)
     except (UnicodeError, json.JSONDecodeError) as exc:
         raise ValueError("Cookie file must contain a valid UTF-8 JSON object") from exc
-    if not isinstance(payload, dict) or not payload:
+    if not isinstance(payload, dict) or (not payload and not allow_empty):
         raise ValueError("Cookie JSON must be a non-empty object of name/value strings")
     for key, value in payload.items():
         if not isinstance(key, str) or not COOKIE_NAME_RE.fullmatch(key):

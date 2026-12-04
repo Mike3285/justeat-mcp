@@ -32,10 +32,12 @@ def run(job_path):
         orders=saved_orders(job)
         from camoufox.sync_api import Camoufox
         cookies=read_cookies()
+        if job.get('guest_session'):
+            cookies = {name: cookies[name] for name in ('je-auser', 'activeAddress') if cookies.get(name)}
         with Camoufox(headless=False) as browser:
             opened=True
             context=browser.new_context()
-            context.add_cookies([{'name':name,'value':value,'domain':'.justeat.it','path':'/','secure':True} for name,value in cookies.items()])
+            context.add_cookies([{'name':name,'value':value,'domain':'.justeat.it','path':'/','secure':True} for name,value in cookies.items() if value])
             # Set the validated local storage before the site's own JavaScript starts.
             context.add_init_script(script='''(() => { if (location.origin === %s && !sessionStorage.getItem('je_mcp_seeded')) { localStorage.setItem('savedOrders', JSON.stringify(%s)); sessionStorage.setItem('je_mcp_seeded','1'); } })();''' % (json.dumps(ORIGIN),json.dumps(orders)))
             page=context.new_page()
@@ -73,7 +75,9 @@ def run(job_path):
                         page.wait_for_timeout(250)
                 verified=(seen['basket'] and seen['checkout'] and urlsplit(page.url).scheme=='https' and urlsplit(page.url).netloc=='www.justeat.it' and urlsplit(page.url).path.rstrip('/')=='/checkout')
                 if verified: status='checkout_opened'
-                report(browser_opened=True,browser_checkout_verified=verified,browser_auth_observed=seen['auth'],browser_status=status,requires_human_action=True)
+                elif seen['basket']: status='basket_review_opened'
+                report(browser_opened=True,browser_checkout_verified=verified,browser_basket_link_verified=seen['basket'],
+                       browser_auth_observed=seen['auth'],browser_status=status,requires_human_action=True)
             except Exception:
                 report(browser_opened=True,browser_checkout_verified=False,browser_status='manual_browser_review_required',requires_human_action=True)
             # No automated clicks or navigation after this point. Keep the GUI alive until user closes it.

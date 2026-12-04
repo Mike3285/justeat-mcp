@@ -81,6 +81,50 @@ def test_remote_lifecycle(monkeypatch):
     assert calls[-1][0:2]==('GET','/checkout/it/b1-v1/options')
 
 
+@pytest.mark.parametrize("initial", [b"", b"{}", b'{"je-at":"","je-rt":"","je-auser":"","activeAddress":""}'])
+def test_guest_basket_from_empty_cookie_file(tmp_path, monkeypatch, initial):
+    path = tmp_path / "cookies.json"
+    path.write_bytes(initial)
+    path.chmod(0o600)
+    monkeypatch.setenv("JE_COOKIE_FILE", str(path))
+    guest = "17406db4-e3ef-49e3-8db8-31f79beec2f1"
+    requests = []
+
+    def handler(request):
+        requests.append((request.method, request.url.host, request.url.path))
+        assert "authorization" not in request.headers
+        if request.url.host == "www.justeat.it":
+            assert "x-je-auser" not in request.headers
+            return httpx.Response(200, headers={"set-cookie": f"je-auser={guest}; Path=/"})
+        assert request.headers["x-je-auser"] == guest
+        if request.method == "POST":
+            geo = json.loads(request.content)["orderDetails"]["location"]["geoLocation"]
+            assert geo == {"latitude": 45.0, "longitude": 13.0}
+        return httpx.Response(200, json=snapshot())
+
+    async def run():
+        basket = RemoteBasket(BasketAPI(httpx.MockTransport(handler)))
+        assert (await basket.api.verify_auth())["status"] == "not_authenticated"
+        await basket.add(URL, MENU, "p1", 1, MODIFIERS, delivery_coordinates=(45.0, 13.0))
+        assert (await basket.api.verify_auth())["status"] == "guest"
+        assert (await basket.refresh())["items"][0]["quantity"] == 1
+        await basket.add(URL, MENU, "p1", 1, MODIFIERS)
+        with pytest.raises(ValueError, match="Delivery location changed"):
+            await basket.add(URL, MENU, "p1", 1, MODIFIERS, delivery_coordinates=(46.0, 13.0))
+        result = await basket.handoff()
+        assert result["guest_session"] and not result["checkout_options_reachable"]
+
+    asyncio.run(run())
+    assert json.loads(path.read_text()) == {**json.loads(initial or b"{}"), "je-auser": guest}
+    assert requests == [
+        ("GET", "www.justeat.it", "/restaurants-test/menu"),
+        ("POST", "i18n.api.just-eat.io", "/basket"),
+        ("GET", "i18n.api.just-eat.io", "/basket/b1-v1"),
+        ("PUT", "i18n.api.just-eat.io", "/basket/b1-v1"),
+        ("GET", "i18n.api.just-eat.io", "/basket/b1-v1"),
+    ]
+
+
 def test_remove_and_unknown_write(monkeypatch):
     monkeypatch.setattr('justeat_mcp.adapters.justeat_it.basket_api.read_cookies',lambda:COOKIES)
     monkeypatch.setattr('justeat_mcp.adapters.justeat_it.auth_manager.remaining_seconds', lambda cookies: 3600)

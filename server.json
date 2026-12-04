@@ -1,0 +1,23 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Mike3285/justeat-mcp",
+  "title": "JustEat MCP",
+  "description": "Unofficial Just Eat Italy MCP. Find restaurants, browse menus and prepare food orders.",
+  "repository": {
+    "url": "https://github.com/Mike3285/justeat-mcp",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "justeat-mcp",
+      "version": "0.1.0",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

@@ -119,6 +119,17 @@ Digita `/mcp` per visualizzare gli strumenti disponibili.
 - "Stasera kebabbino, dov'è il più vicino?"
 - "Che cosa c'è di aperto a quest'ora?"
 
+## Guest baskets
+
+The first basket operation can start a guest session from an empty cookie file. Just Eat
+issues a `je-auser` cookie, which the MCP saves privately for subsequent basket operations.
+The delivery location comes from `activeAddress` or from the verified
+`delivery_coordinates` passed to `add_to_cart` as `[latitude, longitude]`.
+
+Use the browser handoff to review the same basket and continue through Just Eat's guest
+checkout. The account checkout-options API requires a login, so guest handoff opens the
+site for review directly.
+
 ## 🔧 Modalità avanzata — con autenticazione
 
 Collegando il tuo account Just Eat, il browser potrà aprirsi già loggato, così potrai usare i tuoi metodi di pagamento
@@ -221,3 +232,4 @@ JustEat MCP è un progetto sperimentale, indipendente e non affiliato a Just Eat
 Il rinnovo automatico della sessione e il checkout non sono ancora completamente verificati.
 
 Utilizza il progetto nel rispetto delle condizioni del servizio.
+<!-- mcp-name: io.github.Mike3285/justeat-mcp -->

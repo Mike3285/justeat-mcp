@@ -21,7 +21,7 @@ async def open_browser(basket):
     job = folder / 'job.json'
     fd = os.open(job, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     with os.fdopen(fd,'w') as stream:
-        json.dump({k:basket[k] for k in ('basket_id','restaurant_id','restaurant_slug')},stream)
+        json.dump({k:basket[k] for k in ('basket_id','restaurant_id','restaurant_slug','guest_session')},stream)
     try:
         proc = subprocess.Popen([sys.executable,'-m','justeat_mcp.adapters.justeat_it.browser_worker',str(job)],
             start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
